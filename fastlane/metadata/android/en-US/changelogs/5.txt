@@ -1,0 +1,3 @@
+SD is now the sample standard deviation (divided by n-1).
+A shot no longer disappears from the series when a setting is changed.
+Microphone errors are shown in the selected language with the error code.

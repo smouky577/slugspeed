@@ -61,7 +61,7 @@ final class PdfReport {
             double avg = sum / n;
             double var = 0;
             for (double v : shots) var += (v - avg) * (v - avg);
-            double sd = Math.sqrt(var / n);  // като ChronoMate: дели на n
+            double sd = n > 1 ? Math.sqrt(var / (n - 1)) : 0;  // SD на извадка: дели на n-1
 
             y += 35f;
             c.drawRect(L, y, R, y + 2f, accent);

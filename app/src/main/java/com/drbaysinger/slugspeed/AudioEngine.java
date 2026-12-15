@@ -13,9 +13,13 @@ public class AudioEngine {
     public interface Listener {
         void onLevel(float peak);                       // 0..1
         void onCapture(short[] data, int triggerIndex, int sampleRate);
-        void onError(String msg);
+        void onError(int code, int detail);             // ERR_*; detail = код от Android или 0
         void onStarted(int sampleRate, String source);
     }
+
+    public static final int ERR_OPEN = 1;    // микрофонът не може да се отвори
+    public static final int ERR_START = 2;   // startRecording() се провали
+    public static final int ERR_READ = 3;    // read() върна грешка
 
     private final Listener listener;
     private final boolean unprocessedSupported;
@@ -37,6 +41,12 @@ public class AudioEngine {
 
     public void start() {
         if (running) return;
+        Thread old = thread;
+        if (old != null && old.isAlive()) {
+            // Старата нишка още държи AudioRecord (stop() не е дочакал read()); чакаме я, за да няма два записа
+            try { old.join(1500); } catch (InterruptedException ignored) { }
+            if (old.isAlive()) { listener.onError(ERR_START, 0); return; }
+        }
         running = true;
         armed = true;
         thread = new Thread(this::loop, "audio");
@@ -49,7 +59,7 @@ public class AudioEngine {
         Thread t = thread;
         if (t != null) {
             try { t.join(1500); } catch (InterruptedException ignored) { }
-            thread = null;
+            if (!t.isAlive()) thread = null;   // ако още работи, start() ще я изчака
         }
     }
 
@@ -90,7 +100,7 @@ public class AudioEngine {
         }
         if (rec == null) {
             running = false;
-            listener.onError("Микрофонът не може да бъде отворен");
+            listener.onError(ERR_OPEN, 0);
             return;
         }
 
@@ -99,7 +109,13 @@ public class AudioEngine {
         } catch (Exception e) {
             rec.release();
             running = false;
-            listener.onError("Грешка при старт на записа: " + e.getMessage());
+            listener.onError(ERR_START, 0);
+            return;
+        }
+        if (rec.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+            rec.release();
+            running = false;
+            listener.onError(ERR_START, 0);
             return;
         }
         listener.onStarted(sampleRate, srcName);
@@ -115,7 +131,7 @@ public class AudioEngine {
 
         while (running) {
             int n = rec.read(buf, 0, buf.length);
-            if (n < 0) { listener.onError("Грешка при четене от микрофона (" + n + ")"); break; }
+            if (n < 0) { listener.onError(ERR_READ, n); break; }
             if (n == 0) continue;
 
             boolean nowArmed = armed;

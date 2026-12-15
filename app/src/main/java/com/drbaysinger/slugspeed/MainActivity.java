@@ -88,6 +88,7 @@ public class MainActivity extends Activity implements AudioEngine.Listener {
     // състояние
     private Status status = Status.OFF;
     private String statusMsg = "";
+    private int errCode = 0, errDetail = 0;   // за ERROR от микрофона; текстът се прави наново при смяна на езика
     private short[] lastData;
     private int lastSr, lastTrig;
     private Analyzer.Result lastRes;
@@ -496,7 +497,7 @@ public class MainActivity extends Activity implements AudioEngine.Listener {
             case STARTING: s = tr.statusStarting; color = ACCENT; break;
             case READY: s = tr.statusReady; color = OK; break;
             case NEXT: s = tr.statusNext; color = OK; break;
-            case ERROR: s = statusMsg; color = DANGER; break;
+            case ERROR: s = errCode != 0 ? tr.micError(errCode, errDetail) : statusMsg; color = DANGER; break;
             default: s = tr.statusOff; color = GREY;
         }
         tvStatus.setText(s);
@@ -509,6 +510,7 @@ public class MainActivity extends Activity implements AudioEngine.Listener {
     private void setStatus(Status s, String msg) {
         status = s;
         statusMsg = msg == null ? "" : msg;
+        errCode = 0;
         renderStatus();
     }
 
@@ -873,9 +875,12 @@ public class MainActivity extends Activity implements AudioEngine.Listener {
     }
 
     @Override
-    public void onError(String msg) {
+    public void onError(int code, int detail) {
         ui.post(() -> {
-            setStatus(Status.ERROR, tr.micError);
+            setStatus(Status.ERROR, null);
+            errCode = code;
+            errDetail = detail;
+            renderStatus();
             renderStart();
             ui.removeCallbacks(levelTick);
         });
@@ -898,10 +903,17 @@ public class MainActivity extends Activity implements AudioEngine.Listener {
 
     private void reanalyze() {
         Analyzer.Params p = params();
+        Analyzer.Result prev = lastListIndex >= 0 ? lastRes : null;  // изстрел, който вече е в серията
         lastRes = Analyzer.analyze(lastData, lastTrig, lastSr, p);
+        if (!lastRes.found && prev != null && prev.impact >= 0) {
+            // Новите настройки не намират удара: пазим старите маркери и смятаме наново, без да махаме изстрела
+            lastRes.shot = prev.shot;
+            lastRes.impact = prev.impact;
+            lastRes.found = true;
+        }
         wvAll.setData(lastData, lastSr);
         wvZoom.setData(lastData, lastSr);
-        int end = Math.min(lastData.length, lastRes.winB + lastSr / 50);
+        int end = Math.min(lastData.length, Math.max(lastRes.winB, lastRes.impact) + lastSr / 50);
         wvAll.setRange(lastRes.shot - lastSr / 100, end);
         if (!lastRes.found) {
             lastRes.impact = -1;
@@ -969,7 +981,7 @@ public class MainActivity extends Activity implements AudioEngine.Listener {
         double avg = sum / n;
         double var = 0;
         for (double v : shots) var += (v - avg) * (v - avg);
-        double sd = Math.sqrt(var / n);  // като ChronoMate: дели на n
+        double sd = n > 1 ? Math.sqrt(var / (n - 1)) : 0;  // SD на извадка: дели на n-1
         tileVal[0].setText(String.format(Locale.US, "%.1f", avg));
         tileVal[1].setText(String.format(Locale.US, "%.1f", sd));
         tileVal[2].setText(String.format(Locale.US, "%.1f", mx - mn));

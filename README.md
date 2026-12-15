@@ -16,7 +16,7 @@ Android приложение, което мери средната скорос�
 
 ## Инсталация
 
-Свали **SlugSpeed-1.0.apk** от [Releases](https://github.com/smouky577/slugspeed/releases/tag/v1.0) и го инсталирай на телефона. Ако Android попита, разреши инсталация от този файл.
+Свали най-новия **SlugSpeed-v….apk** от [Releases](https://github.com/smouky577/slugspeed/releases/latest) и го инсталирай на телефона. Ако Android попита, разреши инсталация от този файл.
 
 ## Как се мери
 
@@ -62,7 +62,7 @@ The phone records the shot and the impact on the target. From the time between t
 
 ## Install
 
-Download **SlugSpeed-1.0.apk** from [Releases](https://github.com/smouky577/slugspeed/releases/tag/v1.0) and install it on the phone. Allow installation from this file if Android asks.
+Download the latest **SlugSpeed-v….apk** from [Releases](https://github.com/smouky577/slugspeed/releases/latest) and install it on the phone. Allow installation from this file if Android asks.
 
 ## How to measure
 

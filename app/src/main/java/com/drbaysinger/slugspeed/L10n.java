@@ -95,6 +95,18 @@ public final class L10n {
                 + "Most accurate at 15–40 m. With echoes from walls change \"Impact sensitivity\".";
     }
 
+    /** Текст за грешка от AudioEngine.ERR_*; detail се показва, ако не е 0. */
+    public String micError(int code, int detail) {
+        String s;
+        switch (code) {
+            case AudioEngine.ERR_OPEN: s = t("Микрофонът не може да се отвори", "Cannot open the microphone"); break;
+            case AudioEngine.ERR_START: s = t("Записът не може да започне", "Recording could not start"); break;
+            case AudioEngine.ERR_READ: s = t("Грешка при четене от микрофона", "Error reading the microphone"); break;
+            default: s = micError;
+        }
+        return detail != 0 ? s + " (" + detail + ")" : s;
+    }
+
     public String soundSpeed(double c) {
         return String.format(java.util.Locale.US, bg ? "Скорост на звука: %.1f м/с" : "Speed of sound: %.1f m/s", c);
     }
